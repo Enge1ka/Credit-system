@@ -1,0 +1,15 @@
+{
+  "name": "credit-management-system",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --filter backend dev",
+    "build": "pnpm --filter \"./packages/*\" build",
+    "start": "pnpm --filter backend start",
+    "test": "pnpm --filter backend test"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "pnpm": "^8.0.0"
+  },
+  "packageManager": "pnpm@8.6.0"
+}

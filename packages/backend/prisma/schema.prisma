@@ -1,0 +1,141 @@
+// schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Client {
+  id            String         @id @default(uuid())
+  fullName      String
+  phone         String
+  email         String?
+  address       String?
+  nationalId    String?
+  status        String         @default("active")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  Sales         Sale[]
+  Payments      Payment[]
+  Notifications Notification[]
+}
+
+model Item {
+  id        String     @id @default(uuid())
+  name      String
+  sku       String?    @unique
+  unitPrice Decimal
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  SaleItem  SaleItem[]
+}
+
+model Sale {
+  id                    String     @id @default(uuid())
+  clientId              String
+  client                Client     @relation(fields: [clientId], references: [id])
+  totalAmount           Decimal
+  downPayment           Decimal
+  principal             Decimal // total - down
+  months                Int
+  startDate             DateTime
+  monthlyNominal        Decimal
+  annualLateInterestPct Decimal    @default(0) // applied only if overdue
+  lateFeeType           String     @default("percent") // flat | percent
+  lateFeeValue          Decimal    @default(0)
+  status                String     @default("active") // active | paid | defaulted
+  createdBy             String?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+  Schedule              Schedule[]
+  Payments              Payment[]
+  SaleItem              SaleItem[]
+}
+
+model SaleItem {
+  id       String @id @default(uuid())
+  saleId   String
+  sale     Sale   @relation(fields: [saleId], references: [id])
+  itemId   String
+  item     Item   @relation(fields: [itemId], references: [id])
+  quantity Int
+  price    Decimal
+}
+
+model Schedule {
+  id              String    @id @default(uuid())
+  saleId          String
+  sale            Sale      @relation(fields: [saleId], references: [id])
+  dueDate         DateTime
+  expectedAmount  Decimal
+  principalDue    Decimal
+  accruedInterest Decimal   @default("0.00")
+  lateFeeApplied  Decimal   @default("0.00")
+  paidLateFee     Decimal   @default("0.00")
+  paidInterest    Decimal   @default("0.00")
+  paidPrincipal   Decimal   @default("0.00")
+  status          String    @default("pending") // pending | paid | overdue
+  overdueMarkedAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  Payments        Payment[]
+}
+
+model Payment {
+  id                 String    @id @default(uuid())
+  saleId             String
+  sale               Sale      @relation(fields: [saleId], references: [id])
+  clientId           String
+  client             Client    @relation(fields: [clientId], references: [id])
+  scheduleId         String? // optional: if linked to a schedule
+  schedule           Schedule? @relation(fields: [scheduleId], references: [id])
+  amount             Decimal
+  appliedToFees      Decimal   @default("0.00")
+  appliedToInterest  Decimal   @default("0.00")
+  appliedToPrincipal Decimal   @default("0.00")
+  method             String
+  reference          String?
+  createdBy          String?
+  createdAt          DateTime  @default(now())
+}
+
+model Event {
+  id         String   @id @default(uuid())
+  entityType String
+  entityId   String
+  action     String
+  meta       Json?
+  userId     String?
+  createdAt  DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id])
+  type      String
+  channel   String
+  sentAt    DateTime?
+  status    String   @default("pending")
+  payload   Json?
+  createdAt DateTime @default(now())
+}
+
+model User {
+  id        String   @id @default(uuid())
+  googleId  String   @unique
+  email     String   @unique
+  fullName  String
+  avatarUrl String?
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Role {
+  USER
+  ADMIN
+}
